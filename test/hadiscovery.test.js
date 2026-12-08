@@ -10,6 +10,17 @@ function stateOf(values) {
     return (item) => values[item];
 }
 
+/**
+ * What Home Assistant's Jinja makes of a select's state template — for exactly the shape
+ * `selectValueTemplate` writes, anything else fails the test.
+ */
+function renderSelect(template, payload) {
+    const shape = /^\{% set v = (value_json\.val|value) %\}\{\{ v if v in (\[.*\]) else 'None' \}\}$/.exec(template);
+    assert.ok(shape, `unexpected select template: ${template}`);
+    const v = shape[1] === 'value' ? payload : JSON.parse(payload).val;
+    return JSON.parse(shape[2]).includes(v) ? v : 'None';
+}
+
 /** What the core publishes for the model. */
 function publish(model, name, prefix) {
     return devicePayload({pkg, name, prefix, ...model});
@@ -79,6 +90,35 @@ describe('discoveryModel', () => {
         assert.equal(c.power.dev_cla, 'power');
         assert.equal(c.firmware.ent_cat, 'diagnostic');
         assert.equal(c.audio_source.cmd_t, undefined);
+    });
+
+    test('E-ARC is an input option next to an ARC input', () => {
+        // the input list a DS90QY announces; its current input on an eARC TV is E-ARC
+        const inputs = ['Wifi', 'Bluetooth', 'Optical/HDMI ARC', 'HDMI', 'USB2'];
+        const {components: c} = discoveryModel({name: 'soundbar', get: stateOf({...full, input_list: inputs})});
+        assert.deepEqual(c.input.options, [...inputs, 'E-ARC']);
+        for (const jsonPayloads of [true, false]) {
+            const {components} = discoveryModel({
+                name: 'soundbar',
+                get: stateOf({...full, input_list: inputs}),
+                jsonPayloads,
+            });
+            const state = (input) =>
+                renderSelect(components.input.val_tpl, jsonPayloads ? JSON.stringify({val: input}) : input);
+            assert.equal(state('E-ARC'), 'E-ARC');
+            assert.equal(state('HDMI'), 'HDMI');
+        }
+    });
+
+    test('a state outside the options becomes None', () => {
+        const {components: c} = discoveryModel({name: 'soundbar', get: stateOf(full)});
+        // no ARC input announced, so no E-ARC either
+        assert.deepEqual(c.input.options, ['Wifi', 'Bluetooth', 'HDMI']);
+        assert.equal(renderSelect(c.input.val_tpl, JSON.stringify({val: 'unknown_31'})), 'None');
+        assert.equal(renderSelect(c.input.val_tpl, JSON.stringify({val: 'E-ARC'})), 'None');
+        assert.equal(renderSelect(c.input.val_tpl, JSON.stringify({val: null})), 'None');
+        assert.equal(renderSelect(c.eq.val_tpl, JSON.stringify({val: 'Standard'})), 'Standard');
+        assert.equal(renderSelect(c.eq.val_tpl, JSON.stringify({val: 'Cinema'})), 'None');
     });
 
     test('unique ids are distinct and slash-free', () => {

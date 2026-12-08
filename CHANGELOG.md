@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.2
+
+### Fixed
+
+- **Home Assistant logged "Invalid option" for the Input select** on a soundbar connected to a TV
+  over eARC. The soundbar reports `E-ARC` as its current input but announces only its ARC input
+  (`Optical/HDMI ARC` on a DS90QY) in the list of inputs, so `E-ARC` was no option of the select.
+  It is one now, whenever the list holds an ARC input.
+- The Input and Sound mode selects turn any other state outside their options into `None`, so
+  Home Assistant resets the select to unknown instead of logging an error and keeping the
+  previous option.
+
 ## 2.1.1
 
 ### Fixed
