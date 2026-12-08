@@ -1,6 +1,6 @@
 {
   "name": "lgsb2mqtt",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Interface between LG soundbars and MQTT",
   "type": "module",
   "main": "index.js",
