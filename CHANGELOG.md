@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.3
+
+### Security
+
+- **`ws` 8.23.4 and `ip-address` 10.7.8 in the Docker image.** The versions locked until now have
+  known vulnerabilities; the one rated high is memory exhaustion in `ws` through unbounded automatic
+  pong responses ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)). The
+  practical risk is small: both packages come in through the MQTT client, `ws` is used only
+  when the broker URL is `ws://` or `wss://` and then talks to your own broker only, `ip-address` only
+  behind a SOCKS proxy. A new installation from npm already resolves the fixed versions; an existing
+  one gets them when it is updated to this release.
+
+Nothing else changes: no topic, payload or option.
+
 ## 2.1.2
 
 ### Fixed
